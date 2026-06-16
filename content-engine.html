@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TheGlobalTrdN — Content Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #060809;
+    --surface: #0c1015;
+    --card: #11161d;
+    --card2: #161d26;
+    --border: #1f2a37;
+    --accent: #00d4ff;
+    --accent2: #ff4d4d;
+    --gold: #ffd700;
+    --green: #7fff6b;
+    --text: #e8f0fe;
+    --muted: #5d7a96;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 18px 80px; position: relative; z-index: 1; }
+
+  /* Header */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #0088cc);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 20px; color: #000;
+  }
+  .brand-name { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .brand-sub { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .status-pill {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    background: rgba(127,255,107,0.1); border: 1px solid rgba(127,255,107,0.3);
+    color: var(--green); padding: 6px 12px; border-radius: 20px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 1.5s infinite; }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  .tagline { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted); margin-bottom: 28px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+  .tab {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--muted); padding: 11px 18px; border-radius: 8px;
+    cursor: pointer; font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 13px; transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .tab:hover { border-color: rgba(0,212,255,0.4); color: var(--text); }
+  .tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  /* Panel */
+  .panel { display: none; animation: fade 0.3s; }
+  .panel.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .field-label {
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1px;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 8px; display: block;
+  }
+
+  textarea, input, select {
+    width: 100%; background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 14px 16px;
+    font-family: 'Syne', sans-serif; font-size: 15px; resize: vertical;
+    transition: border 0.2s;
+  }
+  textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent); }
+  textarea { min-height: 90px; }
+
+  .row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 160px; }
+
+  .control-bar { display: flex; gap: 12px; margin: 16px 0; flex-wrap: wrap; align-items: flex-end; }
+
+  .gen-btn {
+    background: linear-gradient(135deg, var(--accent2), #cc2222);
+    color: #fff; border: none; padding: 15px 28px; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 15px;
+    cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 20px rgba(255,77,77,0.25);
+  }
+  .gen-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(255,77,77,0.4); }
+  .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .spinner {
+    width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Output */
+  .output { margin-top: 24px; }
+  .out-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 12px;
+    position: relative; animation: fade 0.4s;
+  }
+  .out-card.thread-tweet { border-left: 3px solid var(--accent); }
+  .out-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .out-tag {
+    font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 1px;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .out-text { font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+  .out-meta {
+    display: flex; gap: 14px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--border); font-family: 'Space Mono', monospace;
+    font-size: 11px; color: var(--muted);
+  }
+  .char-ok { color: var(--green); }
+  .char-warn { color: var(--accent2); }
+
+  .copy-btn {
+    background: var(--card2); border: 1px solid var(--border);
+    color: var(--text); padding: 7px 14px; border-radius: 7px;
+    cursor: pointer; font-family: 'Space Mono', monospace; font-size: 11px;
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { background: var(--green); color: #000; border-color: var(--green); }
+
+  .copy-all {
+    background: var(--accent); color: #000; border: none;
+    padding: 12px 22px; border-radius: 9px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 13px;
+    margin-bottom: 16px; transition: all 0.2s;
+  }
+  .copy-all:hover { transform: translateY(-1px); }
+
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 13px;
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.4; }
+
+  .preset-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .chip {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 13px; border-radius: 20px; cursor: pointer; font-size: 12px;
+    font-family: 'Space Mono', monospace; transition: all 0.2s;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .err {
+    background: rgba(255,77,77,0.1); border: 1px solid rgba(255,77,77,0.3);
+    color: #ff9999; padding: 14px 18px; border-radius: 10px; margin-top: 16px;
+    font-size: 13px;
+  }
+
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; font-family: 'Space Mono', monospace; }
+
+  @media (max-width: 600px) {
+    .tab { padding: 9px 13px; font-size: 12px; }
+    .brand-name { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="brand-logo">T</div>
+      <div>
+        <div class="brand-name">Content Engine</div>
+        <div class="brand-sub">@TheGlobalTrdN · Crypto & Markets</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <select id="global-lang" style="width:auto; padding:8px 14px; font-size:13px; font-weight:700;">
+        <option value="en">🌍 English</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="auto">🔄 Auto (langue du tweet source)</option>
+      </select>
+      <div class="status-pill"><span class="status-dot"></span> AI ENGINE ONLINE</div>
+    </div>
+  </div>
+  <div class="tagline">// Génère des tweets, threads et réponses agressives à partir d'un sujet. Données réelles. Ton tranchant.</div>
+
+  <div class="tabs">
+    <div class="tab active" data-panel="tweet">⚡ Tweet</div>
+    <div class="tab" data-panel="thread">🧵 Thread</div>
+    <div class="tab" data-panel="reply">💬 Réponses Gros Comptes</div>
+    <div class="tab" data-panel="quote">🔁 Quote Tweet</div>
+    <div class="tab" data-panel="poll">🗳️ Sondage</div>
+    <div class="tab" data-panel="article">📄 Article</div>
+    <div class="tab" data-panel="space">🎙️ Space</div>
+    <div class="tab" data-panel="watchlist">📊 Watchlist Auto</div>
+  </div>
+
+  <!-- TWEET PANEL -->
+  <div class="panel active" id="panel-tweet">
+    <label class="field-label">Sujet du tweet</label>
+    <textarea id="tweet-topic" placeholder="Ex: Le crash de Bitcoin cette semaine et pourquoi le retail panique"></textarea>
+    <div class="preset-chips">
+      <div class="chip" onclick="setTopic('tweet-topic','Pourquoi 95% des gens perdent en crypto')">95% perdent</div>
+      <div class="chip" onclick="setTopic('tweet-topic','La Fed va tuer le rallye crypto')">Fed kills rally</div>
+      <div class="chip" onclick="setTopic('tweet-topic','HYPE surperforme tout le marché')">HYPE outperform</div>
+      <div class="chip" onclick="setTopic('tweet-topic','Ethereum est en train de mourir')">ETH dying</div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="field-label">Angle</label>
+        <select id="tweet-angle">
+          <option value="controversial">Controversé / Tranchant</option>
+          <option value="fear">Peur / Alerte</option>
+          <option value="contrarian">À contre-courant</option>
+          <option value="data">Data brute + opinion</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Données réelles</label>
+        <select id="tweet-data">
+          <option value="yes">Oui — chercher les prix actuels</option>
+          <option value="no">Non — sans données live</option>
+        </select>
+      </div>
+    </div>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('tweet')">⚡ Générer le tweet</button>
+    </div>
+    <div class="output" id="out-tweet">
+      <div class="empty"><div class="empty-icon">⚡</div>Entre un sujet et génère ton tweet</div>
+    </div>
+  </div>
+
+  <!-- THREAD PANEL -->
+  <div class="panel" id="panel-thread">
+    <label class="field-label">Sujet du thread</label>
+    <textarea id="thread-topic" placeholder="Ex: Les 5 erreurs fatales que font les débutants en crypto"></textarea>
+    <div class="preset-chips">
+      <div class="chip" onclick="setTopic('thread-topic','Les erreurs fatales des débutants en crypto')">Erreurs débutants</div>
+      <div class="chip" onclick="setTopic('thread-topic','Comment lire les flux ETF pour anticiper le marché')">Flux ETF</div>
+      <div class="chip" onclick="setTopic('thread-topic','Analyse technique complète de Bitcoin cette semaine')">TA Bitcoin</div>
+      <div class="chip" onclick="setTopic('thread-topic','Pourquoi le smart money accumule pendant que le retail panique')">Smart money</div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="field-label">Nombre de tweets</label>
+        <select id="thread-count">
+          <option value="5">5 tweets</option>
+          <option value="6" selected>6 tweets</option>
+          <option value="7">7 tweets</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Données réelles</label>
+        <select id="thread-data">
+          <option value="yes">Oui — chercher les prix actuels</option>
+          <option value="no">Non — sans données live</option>
+        </select>
+      </div>
+    </div>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('thread')">🧵 Générer le thread</button>
+    </div>
+    <div class="output" id="out-thread">
+      <div class="empty"><div class="empty-icon">🧵</div>Entre un sujet et génère ton thread complet</div>
+    </div>
+  </div>
+
+  <!-- REPLY PANEL -->
+  <div class="panel" id="panel-reply">
+    <label class="field-label">Le tweet du gros compte (colle-le ici)</label>
+    <textarea id="reply-tweet" placeholder="Colle le tweet de Saylor, CZ, Pomp, Kiyosaki... auquel tu veux répondre"></textarea>
+    <div class="row">
+      <div>
+        <label class="field-label">Compte cible</label>
+        <select id="reply-account">
+          <optgroup label="— CRYPTO —">
+            <option value="Michael Saylor (@saylor, Bitcoin maxi institutionnel, Strategy)">Michael Saylor</option>
+            <option value="Vitalik Buterin (@VitalikButerin, fondateur Ethereum)">Vitalik Buterin</option>
+            <option value="CZ (@cz_binance, fondateur Binance, crypto global)">CZ Binance</option>
+            <option value="Anthony Pompliano (@APompliano, Bitcoin éducation et investissement)">Anthony Pompliano</option>
+            <option value="Justin Sun (@justinsuntron, fondateur Tron)">Justin Sun</option>
+            <option value="Balaji Srinivasan (@balajis, tech/crypto visionnaire, ex-CTO Coinbase)">Balaji</option>
+            <option value="MMCrypto (@MMCrypto, trader crypto YouTube)">MMCrypto</option>
+            <option value="James Wynn (@jameswynnreal, trader crypto haute voltige)">James Wynn</option>
+            <option value="Whale Alert / Watcher Guru (@WatcherGuru, breaking news crypto)">Watcher Guru</option>
+            <option value="Davincij15 (@Davincij15, OG Bitcoin depuis 2011)">Davincij15</option>
+            <option value="Mario Nawfal (@MarioNawfal, Spaces géants, breaking news crypto/géopolitique)">Mario Nawfal</option>
+            <option value="Crypto Rover (@rovercrc, trader crypto, signaux et memes)">Crypto Rover</option>
+            <option value="ZachXBT (@zachxbt, enquêteur on-chain, scams et hacks)">ZachXBT</option>
+            <option value="Binance (@binance, compte officiel exchange #1)">Binance</option>
+            <option value="Bybit (@Bybit_Official, compte officiel exchange)">Bybit</option>
+            <option value="Ripple (@Ripple, XRP et paiements internationaux)">Ripple / XRP</option>
+            <option value="CFTC (@CFTC, régulateur US des marchés dérivés)">CFTC</option>
+            <option value="Greg (@greg16676935420, compte mème viral X, 1.7M followers, Kentucky investor)">Greg (Mème viral)</option>
+          </optgroup>
+          <optgroup label="— FINANCE & MACRO —">
+            <option value="Morgan Housel (@morganhousel, auteur Psychology of Money)">Morgan Housel</option>
+            <option value="Brian Feroldi (@BrianFeroldi, éducation investissement long terme)">Brian Feroldi</option>
+            <option value="Liz Ann Sonders (@LizAnnSonders, stratégiste en chef Charles Schwab)">Liz Ann Sonders</option>
+            <option value="Andrew Lokenauth (@FluentInFinance, finance personnelle et marchés)">Fluent In Finance</option>
+            <option value="Aswath Damodaran (@AswathDamodaran, professeur valuation NYU)">Aswath Damodaran</option>
+            <option value="Barry Ritholtz (@ritholtz, gestion d'actifs et macro)">Barry Ritholtz</option>
+            <option value="Michael Batnick (@michaelbatnick, Ritholtz Wealth, data marchés)">Michael Batnick</option>
+            <option value="Sallie Krawcheck (@SallieKrawcheck, Ellevest, Wall Street)">Sallie Krawcheck</option>
+            <option value="The Kobeissi Letter (@KobeissiLetter, analyse marchés en temps réel)">Kobeissi Letter</option>
+            <option value="Grant Cardone (@GrantCardone, immobilier, business, mindset argent)">Grant Cardone</option>
+          </optgroup>
+          <optgroup label="— MÉDIAS & MEGA COMPTES —">
+            <option value="Elon Musk (@elonmusk, sur ses posts crypto/finance/macro)">Elon Musk</option>
+            <option value="The Economist (@TheEconomist, média macro mondial)">The Economist</option>
+            <option value="Wall Street Journal (@WSJ, média finance)">WSJ</option>
+            <option value="CNBC (@CNBC, média marchés US)">CNBC</option>
+            <option value="Bloomberg (@business, média finance mondial)">Bloomberg</option>
+            <option value="Robert Kiyosaki (@theRealKiyosaki, macro, or, Bitcoin)">Robert Kiyosaki</option>
+            <option value="Cathie Wood (@CathieDWood, ARK Invest, innovation)">Cathie Wood</option>
+            <option value="Raoul Pal (@RaoulGMI, Real Vision, macro + crypto)">Raoul Pal</option>
+            <option value="Peter Schiff (@PeterSchiff, anti-Bitcoin, or — parfait pour le débat)">Peter Schiff</option>
+            <option value="Jim Cramer (@jimcramer, CNBC Mad Money, souvent à contre-courant du marché)">Jim Cramer</option>
+          </optgroup>
+          <option value="un gros compte crypto ou finance">Autre compte</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Style de réponse</label>
+        <select id="reply-style">
+          <option value="sharp-agree">D'accord mais avec un angle plus fin</option>
+          <option value="respectful-challenge">Contredire avec respect + data</option>
+          <option value="bold-contrarian">À contre-courant assumé</option>
+          <option value="add-insight">Ajouter une donnée que personne ne voit</option>
+        </select>
+      </div>
+    </div>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('reply')">💬 Générer 3 réponses</button>
+    </div>
+    <div class="hint">→ 3 variantes générées. Choisis la meilleure. Une réponse intelligente sous un gros compte = des clics sur ton profil.</div>
+    <div class="output" id="out-reply">
+      <div class="empty"><div class="empty-icon">💬</div>Colle un tweet et génère des réponses qui attirent l'attention</div>
+    </div>
+  </div>
+
+  <!-- QUOTE PANEL -->
+  <div class="panel" id="panel-quote">
+    <label class="field-label">Le tweet à quoter (colle le texte ici)</label>
+    <textarea id="quote-tweet" placeholder="Colle le texte du tweet que tu veux quote-tweeter avec ton commentaire"></textarea>
+    <div class="row">
+      <div>
+        <label class="field-label">Angle du quote</label>
+        <select id="quote-style">
+          <option value="amplify">Amplifier avec une donnée choc</option>
+          <option value="counter">Démonter l'argument avec data</option>
+          <option value="context">Ajouter le contexte que personne ne voit</option>
+          <option value="prediction">Faire une prédiction tranchée dessus</option>
+        </select>
+      </div>
+    </div>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('quote')">🔁 Générer 3 quotes</button>
+    </div>
+    <div class="hint">→ Le quote tweet est le format le plus sous-coté : tu profites de la viralité du post original + ton commentaire est mis en avant.</div>
+    <div class="output" id="out-quote">
+      <div class="empty"><div class="empty-icon">🔁</div>Colle un tweet et génère ton quote</div>
+    </div>
+  </div>
+
+  <!-- POLL PANEL -->
+  <div class="panel" id="panel-poll">
+    <label class="field-label">Sujet du sondage</label>
+    <textarea id="poll-topic" placeholder="Ex: Où sera Bitcoin fin 2026 ?"></textarea>
+    <div class="preset-chips">
+      <div class="chip" onclick="setTopic('poll-topic','Où sera Bitcoin à la fin de l année')">BTC fin d'année</div>
+      <div class="chip" onclick="setTopic('poll-topic','Quel altcoin va surperformer ce trimestre')">Meilleur alt</div>
+      <div class="chip" onclick="setTopic('poll-topic','La Fed va-t-elle baisser les taux cette année')">Fed pivot</div>
+      <div class="chip" onclick="setTopic('poll-topic','Vous êtes plutôt en train d acheter, vendre ou attendre')">Buy/Sell/Hold</div>
+    </div>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('poll')">🗳️ Générer le sondage</button>
+    </div>
+    <div class="hint">→ Format généré : texte d'intro + 2 à 4 options de vote. Les sondages = engagement facile + l'algorithme adore.</div>
+    <div class="output" id="out-poll">
+      <div class="empty"><div class="empty-icon">🗳️</div>Génère un sondage qui force le vote</div>
+    </div>
+  </div>
+
+  <!-- ARTICLE PANEL -->
+  <div class="panel" id="panel-article">
+    <label class="field-label">Sujet de l'article (format long X Premium)</label>
+    <textarea id="article-topic" placeholder="Ex: Pourquoi ce cycle crypto est différent de tous les précédents"></textarea>
+    <div class="preset-chips">
+      <div class="chip" onclick="setTopic('article-topic','Le guide complet pour survivre à un bear market crypto')">Survivre au bear</div>
+      <div class="chip" onclick="setTopic('article-topic','Comment les ETF ont changé la structure du marché Bitcoin pour toujours')">ETF game changer</div>
+      <div class="chip" onclick="setTopic('article-topic','Hyperliquid et la nouvelle génération de DeFi qui génère du vrai revenu')">DeFi 2.0</div>
+      <div class="chip" onclick="setTopic('article-topic','La psychologie du retail : pourquoi vous achetez les tops et vendez les bottoms')">Psychologie retail</div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="field-label">Longueur</label>
+        <select id="article-length">
+          <option value="court (environ 600 mots)">Court — 600 mots</option>
+          <option value="moyen (environ 1000 mots)" selected>Moyen — 1000 mots</option>
+          <option value="long (environ 1500 mots)">Long — 1500 mots</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Données réelles</label>
+        <select id="article-data">
+          <option value="yes">Oui — chercher les chiffres actuels</option>
+          <option value="no">Non — sans données live</option>
+        </select>
+      </div>
+    </div>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('article')">📄 Générer l'article</button>
+    </div>
+    <div class="hint">→ Les Articles X (Premium) restent épinglés sur ton profil et te positionnent comme expert. 1-2 par semaine maximum.</div>
+    <div class="output" id="out-article">
+      <div class="empty"><div class="empty-icon">📄</div>Génère un article long format avec titre, sections et conclusion</div>
+    </div>
+  </div>
+
+  <!-- SPACE PANEL -->
+  <div class="panel" id="panel-space">
+    <label class="field-label">Thème du Space (audio live)</label>
+    <textarea id="space-topic" placeholder="Ex: Bilan de la semaine sur les marchés crypto + Q&A"></textarea>
+    <div class="control-bar">
+      <button class="gen-btn" onclick="generate('space')">🎙️ Générer le plan du Space</button>
+    </div>
+    <div class="hint">→ Génère : titre accrocheur, tweet d'annonce, plan minute par minute, et questions à poser à l'audience.</div>
+    <div class="output" id="out-space">
+      <div class="empty"><div class="empty-icon">🎙️</div>Génère le plan complet de ton Space audio</div>
+    </div>
+  </div>
+
+  <!-- WATCHLIST PANEL -->
+  <div class="panel" id="panel-watchlist">
+    <label class="field-label">Assets à inclure (séparés par une virgule)</label>
+    <input id="watch-assets" value="BTC, ETH, HYPE, SOL" placeholder="BTC, ETH, HYPE, SOL, XRP">
+    <div class="hint">→ Le moteur cherche les vrais prix actuels et génère ta Morning Watchlist prête à poster.</div>
+    <div class="control-bar" style="margin-top:16px;">
+      <button class="gen-btn" onclick="generate('watchlist')">📊 Générer la Watchlist</button>
+    </div>
+    <div class="output" id="out-watchlist">
+      <div class="empty"><div class="empty-icon">📊</div>Génère ta Morning Watchlist avec les prix du jour</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+    });
+  });
+
+  function setTopic(id, val) { document.getElementById(id).value = val; }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function charClass(n) { return n <= 280 ? 'char-ok' : 'char-warn'; }
+
+  async function callClaude(systemPrompt, userPrompt, useSearch) {
+    const body = {
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1500,
+      system: systemPrompt,
+      messages: [{ role: "user", content: userPrompt }]
+    };
+    if (useSearch) {
+      body.tools = [{ type: "web_search_20250305", name: "web_search" }];
+    }
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error("API error " + res.status);
+    const data = await res.json();
+    return data.content.filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+  }
+
+  function setLoading(panel, on) {
+    const btn = document.querySelector(`#panel-${panel} .gen-btn`);
+    if (on) {
+      btn.disabled = true;
+      btn.dataset.label = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Génération...';
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = btn.dataset.label;
+    }
+  }
+
+  function showError(panel, msg) {
+    document.getElementById('out-' + panel).innerHTML =
+      `<div class="err">⚠️ ${msg}<br><br>Réessaie dans quelques secondes. Si le problème persiste, recharge la page.</div>`;
+  }
+
+  const BRAND_BASE = `Tu écris pour @TheGlobalTrdN, un compte X spécialisé crypto et marchés financiers, audience mondiale. Le ton est AGRESSIF, TRANCHANT, CONTROVERSÉ — des opinions fortes qui font réagir et commenter. Jamais de "great", "honestly", "actually". Pas de conseil financier déguisé en certitude — toujours laisser la décision au lecteur. Utilise les cashtags ($BTC, $ETH...). Termine par une question qui pousse au débat quand le format s'y prête. Ajoute 4-5 hashtags pertinents à la fin des posts courts.`;
+
+  function getBrand() {
+    const lang = document.getElementById('global-lang').value;
+    if (lang === 'fr') return BRAND_BASE + ` LANGUE: écris TOUT en FRANÇAIS naturel (le français de X francophone — direct, sans anglicismes forcés, mais les cashtags et termes techniques crypto restent en anglais: bear market, ETF, support, breakout...).`;
+    if (lang === 'auto') return BRAND_BASE + ` LANGUE: détecte la langue du tweet/sujet fourni par l'utilisateur et réponds DANS LA MÊME LANGUE. Si le tweet source est en français, réponds en français naturel. S'il est en anglais, réponds en anglais.`;
+    return BRAND_BASE + ` LANGUE: écris tout en ANGLAIS.`;
+  }
+
+  async function generate(type) {
+    setLoading(type, true);
+    try {
+      if (type === 'tweet') {
+        const topic = document.getElementById('tweet-topic').value.trim();
+        if (!topic) { showError('tweet', "Entre un sujet d'abord."); setLoading(type,false); return; }
+        const angle = document.getElementById('tweet-angle').value;
+        const useData = document.getElementById('tweet-data').value === 'yes';
+        const angleMap = {
+          controversial: "une opinion controversée et tranchée",
+          fear: "un angle de peur/alerte qui crée l'urgence",
+          contrarian: "une position à contre-courant du consensus",
+          data: "des données brutes suivies d'une opinion forte"
+        };
+        let prompt = `Écris UN SEUL tweet X (max 280 caractères idéalement, jamais plus de 4 lignes de contenu) sur ce sujet: "${topic}". Utilise ${angleMap[angle]}.`;
+        if (useData) prompt += ` IMPORTANT: cherche d'abord sur le web les prix actuels et chiffres réels les plus récents (prix BTC/ETH/crypto, données ETF, etc.) et intègre-les. Sois exact sur les chiffres.`;
+        prompt += ` Réponds UNIQUEMENT avec le texte du tweet, rien d'autre, pas de préambule, pas de guillemets autour.`;
+        const result = await callClaude(getBrand(), prompt, useData);
+        renderSingle('tweet', result, 'Tweet');
+      }
+
+      else if (type === 'thread') {
+        const topic = document.getElementById('thread-topic').value.trim();
+        if (!topic) { showError('thread', "Entre un sujet d'abord."); setLoading(type,false); return; }
+        const count = document.getElementById('thread-count').value;
+        const useData = document.getElementById('thread-data').value === 'yes';
+        let prompt = `Écris un thread X de EXACTEMENT ${count} tweets sur: "${topic}". Tweet 1 = accroche choc qui donne envie de lire. Tweets du milieu = contenu de valeur, data, angles forts. Dernier tweet = conclusion + appel à suivre @TheGlobalTrdN + question qui pousse au débat + hashtags. Ton agressif et tranchant.`;
+        if (useData) prompt += ` IMPORTANT: cherche d'abord les prix et chiffres réels actuels sur le web et intègre-les avec précision.`;
+        prompt += ` Format de sortie OBLIGATOIRE: sépare chaque tweet par une ligne contenant uniquement "---". Ne numérote pas. Pas de préambule.`;
+        const result = await callClaude(getBrand(), prompt, useData);
+        renderThread('thread', result);
+      }
+
+      else if (type === 'reply') {
+        const tweet = document.getElementById('reply-tweet').value.trim();
+        if (!tweet) { showError('reply', "Colle le tweet du gros compte d'abord."); setLoading(type,false); return; }
+        const account = document.getElementById('reply-account').value;
+        const style = document.getElementById('reply-style').value;
+        const styleMap = {
+          'sharp-agree': "sois d'accord mais apporte un angle plus fin et intelligent que personne n'a mentionné",
+          'respectful-challenge': "conteste poliment avec une donnée ou un fait précis qui nuance",
+          'bold-contrarian': "prends une position à contre-courant assumée mais argumentée",
+          'add-insight': "ajoute une donnée ou observation que personne dans les réponses ne voit"
+        };
+        const prompt = `Voici un tweet posté par ${account}:\n\n"${tweet}"\n\nGénère 3 réponses DIFFÉRENTES à ce tweet. Pour chaque réponse: ${styleMap[style]}. Chaque réponse doit faire moins de 280 caractères, être en anglais, intelligente, et donner envie aux lecteurs de cliquer sur le profil de celui qui répond. Pas de flatterie type "great post". Format de sortie: sépare les 3 réponses par une ligne contenant uniquement "---". Pas de numéro, pas de préambule.`;
+        const result = await callClaude(getBrand(), prompt, false);
+        renderReplies('reply', result);
+      }
+
+      else if (type === 'quote') {
+        const tweet = document.getElementById('quote-tweet').value.trim();
+        if (!tweet) { showError('quote', "Colle le tweet à quoter d'abord."); setLoading(type,false); return; }
+        const style = document.getElementById('quote-style').value;
+        const styleMap = {
+          amplify: "amplifie le message avec une donnée choc ou un fait qui renforce",
+          counter: "démonte l'argument avec une donnée précise qui contredit",
+          context: "ajoute le contexte crucial que personne ne mentionne",
+          prediction: "fais une prédiction tranchée et assumée basée sur ce tweet"
+        };
+        const prompt = `Voici un tweet:\n\n"${tweet}"\n\nGénère 3 QUOTE TWEETS différents (le commentaire qu'on ajoute au-dessus quand on repartage). Pour chacun: ${styleMap[style]}. Moins de 280 caractères chacun, en anglais, ton tranchant qui fait réagir. Le quote doit donner envie de lire le tweet original ET de suivre @TheGlobalTrdN. Sépare les 3 par une ligne "---". Pas de préambule.`;
+        const result = await callClaude(getBrand(), prompt, false);
+        renderReplies('quote', result);
+      }
+
+      else if (type === 'poll') {
+        const topic = document.getElementById('poll-topic').value.trim();
+        if (!topic) { showError('poll', "Entre un sujet de sondage."); setLoading(type,false); return; }
+        const prompt = `Crée un sondage X sur: "${topic}". Format de sortie EXACT:\n\nD'abord le texte du post qui introduit le sondage (accrocheur, max 200 caractères, en anglais, avec une mise en contexte qui force le vote, hashtags inclus).\n\nPuis une ligne "---"\n\nPuis 2 à 4 options de vote (une par ligne, max 25 caractères chacune, commençant par un emoji). Les options doivent être polarisantes pour forcer le choix. Pas de préambule.`;
+        const result = await callClaude(getBrand(), prompt, false);
+        const parts = result.split(/\n?---\n?/);
+        const intro = (parts[0] || '').trim();
+        const options = (parts[1] || '').trim();
+        const full = intro + '\n\n📊 OPTIONS DU SONDAGE:\n' + options;
+        renderSingle('poll', full, 'Sondage — copie le texte, ajoute les options dans X');
+      }
+
+      else if (type === 'article') {
+        const topic = document.getElementById('article-topic').value.trim();
+        if (!topic) { showError('article', "Entre un sujet d'article."); setLoading(type,false); return; }
+        const length = document.getElementById('article-length').value;
+        const useData = document.getElementById('article-data').value === 'yes';
+        let prompt = `Écris un ARTICLE X Premium (format long) sur: "${topic}". Longueur: ${length}. Structure OBLIGATOIRE:\n- Un TITRE percutant (première ligne)\n- Une accroche d'ouverture qui choque ou intrigue\n- 3 à 5 sections avec des sous-titres clairs\n- Des données et exemples concrets\n- Une conclusion avec une opinion tranchée\n- Une dernière ligne d'appel: suivre @TheGlobalTrdN pour l'analyse quotidienne\n\nEn anglais, ton direct et tranchant mais articulé (c'est un article, pas un tweet). Pas de hashtags dans un article.`;
+        if (useData) prompt += ` IMPORTANT: cherche d'abord sur le web les chiffres et prix actuels réels et intègre-les avec précision.`;
+        const result = await callClaude(getBrand(), prompt, useData);
+        renderSingle('article', result, 'Article X Premium');
+      }
+
+      else if (type === 'space') {
+        const topic = document.getElementById('space-topic').value.trim();
+        if (!topic) { showError('space', "Entre le thème du Space."); setLoading(type,false); return; }
+        const prompt = `Prépare un X Space (audio live) sur: "${topic}". Format de sortie:\n\n1. TITRE DU SPACE: un titre accrocheur (max 70 caractères, en anglais)\n\n2. TWEET D'ANNONCE: le tweet pour annoncer le Space 24h avant (avec heure à compléter, hashtags)\n\n3. PLAN DU SPACE: déroulé minute par minute pour 45 minutes (intro, sujets, moments Q&A)\n\n4. QUESTIONS À L'AUDIENCE: 5 questions à poser pour faire parler les auditeurs\n\n5. PHRASE DE CLÔTURE: comment terminer en poussant au follow.\n\nEn anglais pour les parties publiques, structure claire.`;
+        const result = await callClaude(getBrand(), prompt, false);
+        renderSingle('space', result, 'Plan complet du Space');
+      }
+
+      else if (type === 'watchlist') {
+        const assets = document.getElementById('watch-assets').value.trim();
+        if (!assets) { showError('watchlist', "Entre au moins un asset."); setLoading(type,false); return; }
+        const prompt = `Cherche sur le web les prix actuels EXACTS et les variations 24h les plus récents de ces cryptos: ${assets}. Puis écris un post X "Morning Crypto Watchlist" pour aujourd'hui. Format: un titre avec emoji et la date, puis une ligne par asset avec prix réel + variation + un commentaire court et tranchant sur le niveau technique ou le sentiment, puis une phrase de contexte marché, puis une question finale qui pousse au débat, puis 4-5 hashtags. Ton agressif. Réponds uniquement avec le texte du post.`;
+        const result = await callClaude(getBrand(), prompt, true);
+        renderSingle('watchlist', result, 'Morning Watchlist');
+      }
+    } catch (e) {
+      showError(type, "Erreur de génération: " + e.message);
+    } finally {
+      setLoading(type, false);
+    }
+  }
+
+  // Store generated texts safely — no inline text in HTML attributes
+  const copyStore = {};
+
+  function copyById(btn, id) {
+    const text = copyStore[id];
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '✓ Copié';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copied'); }, 1500);
+    }).catch(() => {
+      // Fallback for older browsers
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      btn.innerHTML = '✓ Copié';
+      setTimeout(() => { btn.innerHTML = '📋 Copier'; }, 1500);
+    });
+  }
+
+  function renderSingle(panel, text, label) {
+    const n = text.length;
+    const id = panel + '-single';
+    copyStore[id] = text;
+    const out = document.getElementById('out-' + panel);
+    out.innerHTML = `
+      <div class="out-card">
+        <div class="out-head">
+          <span class="out-tag">${label}</span>
+          <button class="copy-btn" onclick="copyById(this, '${id}')">📋 Copier</button>
+        </div>
+        <div class="out-text">${escapeHtml(text)}</div>
+        <div class="out-meta"><span class="${charClass(n)}">${n} caractères</span></div>
+      </div>`;
+  }
+
+  function renderThread(panel, text) {
+    const tweets = text.split(/\n?---\n?/).map(t => t.trim()).filter(Boolean);
+    const out = document.getElementById('out-' + panel);
+    const allId = panel + '-all';
+    copyStore[allId] = tweets.join('\n\n');
+    let html = `<button class="copy-all" onclick="copyById(this, '${allId}')">📋 Copier tout le thread</button>`;
+    tweets.forEach((tw, i) => {
+      const n = tw.length;
+      const id = panel + '-t' + i;
+      copyStore[id] = tw;
+      html += `
+        <div class="out-card thread-tweet">
+          <div class="out-head">
+            <span class="out-tag">Tweet ${i+1} / ${tweets.length}</span>
+            <button class="copy-btn" onclick="copyById(this, '${id}')">📋 Copier</button>
+          </div>
+          <div class="out-text">${escapeHtml(tw)}</div>
+          <div class="out-meta"><span class="${charClass(n)}">${n} caractères</span></div>
+        </div>`;
+    });
+    out.innerHTML = html;
+  }
+
+  function renderReplies(panel, text) {
+    const replies = text.split(/\n?---\n?/).map(t => t.trim()).filter(Boolean);
+    const out = document.getElementById('out-' + panel);
+    let html = '';
+    replies.forEach((r, i) => {
+      const n = r.length;
+      const id = panel + '-r' + i;
+      copyStore[id] = r;
+      html += `
+        <div class="out-card">
+          <div class="out-head">
+            <span class="out-tag">Réponse ${i+1}</span>
+            <button class="copy-btn" onclick="copyById(this, '${id}')">📋 Copier</button>
+          </div>
+          <div class="out-text">${escapeHtml(r)}</div>
+          <div class="out-meta"><span class="${charClass(n)}">${n} caractères</span></div>
+        </div>`;
+    });
+    out.innerHTML = html;
+  }
+</script>
+</body>
+</html>
